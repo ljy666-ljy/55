@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>深渊回响 · 地牢</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0a0a0f;color:#c8c0b0;font-family:'Courier New',monospace;min-height:100vh;display:flex;justify-content:center;align-items:center;padding:8px;font-size:14px}
+#app{width:100%;max-width:680px;height:94vh;max-height:820px;display:flex;flex-direction:column;background:#12121a;border:1px solid #2a2a3a;border-radius:10px;overflow:hidden;box-shadow:0 0 60px rgba(60,0,80,0.15)}
+header{padding:8px 14px;background:#1a1a2a;border-bottom:1px solid #2a2a3a;display:flex;justify-content:space-between;align-items:center;flex-shrink:0}
+header h1{font-size:14px;color:#b8a0d0;letter-spacing:2px;text-shadow:0 0 10px rgba(120,80,160,0.3)}
+header h1 span{color:#6a4a8a}
+#floorInfo{text-align:right;font-size:11px;color:#887a6a;line-height:1.3}
+#floorInfo .name{color:#a090b0;font-size:12px}
+#stats{padding:5px 14px;background:#0e0e16;border-bottom:1px solid #1a1a2a;flex-shrink:0}
+.srow{display:flex;gap:10px;font-size:11px;align-items:center;flex-wrap:wrap}
+.s{color:#887a6a;white-space:nowrap}
+.s b{font-weight:700}
+.s.hp b{color:#d05050}.s.san b{color:#80a0c0}.s.atk b{color:#d0a060}.s.def b{color:#60a080}.s.gold b{color:#d0c060}.s.lv b{color:#a080d0}
+.bw{display:flex;align-items:center;gap:4px;flex:1;min-width:90px;max-width:160px}
+.bb{flex:1;height:6px;background:#1a1a22;border-radius:3px;overflow:hidden}
+.bp{height:100%;border-radius:3px;transition:width .3s}
+.bp.hp{background:linear-gradient(90deg,#8a2020,#d05050)}.bp.san{background:linear-gradient(90deg,#204060,#80a0c0)}
+.bp.hp.lw{background:linear-gradient(90deg,#602020,#ff3030);animation:pulse .8s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.6}}
+.bn{font-size:10px;color:#6a6a7a;min-width:36px;text-align:right}
+#log{flex:1;overflow-y:auto;padding:8px 14px;line-height:1.6;font-size:13px;min-height:0}
+#log::-webkit-scrollbar{width:3px}#log::-webkit-scrollbar-thumb{background:#2a2a3a;border-radius:2px}
+.m{margin-bottom:3px;animation:fade .25s}
+.m.n{color:#c8c0b0}.m.c{color:#d08060}.m.i{color:#80c080}.m.d{color:#c05050}.m.f{color:#80a0c0}.m.s{color:#9080b0}.m.g{color:#d0c060}.m.l{color:#a080c0;font-style:italic}.m.sy{color:#6a6a7a;font-size:12px}.m.dm{color:#6a6a7a;font-size:12px}.m.h{color:#e0c080;text-shadow:0 0 5px rgba(200,160,80,0.2)}.m.sk{color:#80d0c0}.m.big{font-size:15px;text-align:center;padding:4px 0}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+#btnArea{flex-shrink:0;padding:8px 14px;border-top:1px solid #2a2a3a;background:#0e0e16}
+#btnRow{display:flex;flex-wrap:wrap;gap:6px}
+.btn{padding:7px 14px;border:1px solid #3a3a4a;border-radius:5px;background:#1a1a2a;color:#b0a8a0;font-family:inherit;font-size:12px;cursor:pointer;white-space:nowrap}
+.btn:hover{background:#2a2a3a;border-color:#5a4a6a;color:#e0d8d0}.btn:active{transform:scale(0.96)}
+.btn.p{border-color:#5a4a7a;color:#c0a8e0}.btn.p:hover{background:#2a1a3a;border-color:#7a5a9a}
+.btn.d{border-color:#5a2a2a;color:#d08060}.btn.d:hover{background:#2a1a1a;border-color:#8a3a3a}
+.btn.g{border-color:#5a4a2a;color:#d0c060}.btn.g:hover{background:#2a2a1a;border-color:#8a7a3a}
+.btn.h{border-color:#2a4a2a;color:#60c080}.btn.h:hover{background:#1a2a1a;border-color:#4a8a4a}
+.btn.sk{border-color:#2a4a5a;color:#60c0c0}.btn.sk:hover{background:#1a2a3a;border-color:#4a8a9a}
+.btn.e{border-color:#4a2a2a;color:#a06060}.btn.e:hover{background:#2a1a1a}
+#startScreen{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;padding:20px;text-align:center;overflow-y:auto}
+#startScreen h1{font-size:26px;color:#b8a0d0;letter-spacing:4px;margin-bottom:3px;text-shadow:0 0 20px rgba(120,80,160,0.3)}
+#startScreen .sub{color:#6a5a7a;font-size:12px;margin-bottom:14px;letter-spacing:6px}
+#startScreen .desc{color:#887a6a;font-size:12px;line-height:1.6;margin-bottom:12px;max-width:400px}
+.st{color:#7a6a8a;font-size:12px;margin-bottom:5px;letter-spacing:2px}
+.cr{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;justify-content:center}
+.cc{width:135px;padding:7px 5px;border:1px solid #3a3a4a;border-radius:6px;background:#1a1a2a;cursor:pointer;text-align:center}
+.cc:hover{border-color:#6a5a8a;background:#22223a;transform:translateY(-2px)}
+.cc.sel{border-color:#8a6aaa;background:#2a1a3a;box-shadow:0 0 12px rgba(100,60,140,0.2)}
+.cc .ci{font-size:18px}.cc .cn{font-size:12px;color:#d0c0e0}.cc .cd{font-size:10px;color:#6a6a7a}.cc .cs{font-size:9px;color:#5a5a6a;margin-top:1px}
+.dr{display:flex;gap:8px;margin-bottom:10px;justify-content:center}
+.dc{width:145px;padding:7px 12px;border:1px solid #3a3a4a;border-radius:6px;background:#1a1a2a;cursor:pointer;text-align:center}
+.dc:hover{border-color:#6a5a8a;background:#22223a;transform:translateY(-2px)}
+.dc.sel{border-color:#8a6aaa;background:#2a1a3a}
+.dc .dt{font-size:12px;color:#c8b8d0}.dc .dd{font-size:10px;color:#6a6a7a}
+#startBtn{padding:9px 30px;border:1px solid #5a4a7a;border-radius:6px;background:#2a1a3a;color:#c0a8e0;font-size:14px;cursor:pointer;letter-spacing:2px;display:none}
+#startBtn:hover{background:#3a2a4a;border-color:#7a5a9a;box-shadow:0 0 20px rgba(80,40,120,0.2)}
+#continueBtn{padding:9px 30px;border:1px solid #6a5a3a;border-radius:6px;background:#2a2a1a;color:#d0c060;font-size:14px;cursor:pointer;letter-spacing:2px;display:none;margin-bottom:6px}
+#continueBtn:hover{background:#3a3a1a;border-color:#9a8a4a;box-shadow:0 0 20px rgba(120,100,40,0.2)}
+#gameUI{display:none;flex-direction:column;height:100%}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="startScreen">
+    <h1>深渊回响</h1>
+    <div class="sub">— 地 牢 之 底 的 秘 密 —</div>
+    <div class="desc">古老的王国早已覆灭，深埋地下的遗迹中，沉睡着凡人不应窥视的秘密。</div>
+    <button id="continueBtn">📂 继续冒险</button>
+    <div class="st">— 选 择 职 业 —</div>
+    <div class="cr" id="classRow"></div>
+    <div class="st">— 选 择 难 度 —</div>
+    <div class="dr" id="diffRow"></div>
+    <button id="startBtn">— 踏 入 深 渊 —</button>
+  </div>
+  <div id="gameUI">
+    <header>
+      <h1><span id="bgmBtn" style="font-size:11px;cursor:pointer;color:#6a4a8a" title="背景音乐">♫</span> 深渊<span>回响</span> <span id="escBtn" style="font-size:11px;cursor:pointer;color:#5a4a3a" title="卡住时点我返回">↩️</span></h1>
+      <div id="floorInfo"><div class="name">—</div><div>—</div></div>
+    </header>
+    <div id="stats"><div class="srow" id="statRow"></div></div>
+    <div id="enemyInfo" style="display:none;padding:4px 14px;background:#0e0e16;border-bottom:1px solid #2a2a3a;flex-shrink:0"><div class="srow" id="enemyRow"></div></div>
+    <div id="log"></div>
+    <div id="btnArea"><div id="btnRow"></div></div>
+  </div>
+</div>
+<script>
+// ====== 数据 ======
+const CS={warrior:{name:'战士',icon:'⚔️',desc:'身经百战，坚不可摧',hp:45,atk:6,def:4,san:80,sk:{name:'破甲斩',desc:'无视防御的奋力一击',cost:0,type:'armor_break',dm:1.6}},mage:{name:'法师',icon:'🔮',desc:'掌控元素之力',hp:22,atk:9,def:1,san:90,sk:{name:'魔法弹',desc:'消耗理智释放强力魔法',cost:6,type:'magic_bolt',dm:2.2}},ranger:{name:'游侠',icon:'🏹',desc:'敏捷的猎手，矫健如风',hp:32,atk:7,def:2,san:85,sk:{name:'精准射击',desc:'下一击必定暴击',cost:0,type:'gc'}},cultist:{name:'深渊教徒',icon:'👁️',desc:'接触禁忌知识的求道者',hp:28,atk:7,def:2,san:110,sk:{name:'精神冲击',desc:'以意志冲击敌人精神',cost:8,type:'mb',dm:1.8}}};
+const FN=['','遗忘之厅','鼠疫通道','骷髅回廊','王座废墟','暗影庭院','亡者礼拜堂','无光深渊','低语洞穴','扭曲圣殿','终极虚空'];
+const FL=['','壁画描绘着古代王国的辉煌。','墙角堆积着啃食过的骸骨。','每块石砖都嵌着白骨，仿佛由骸骨垒成。','王座上戴着王冠的腐朽躯体睁开了眼睛。','庭院被永恒的黑暗笼罩，枯井透着微光。','神像面容被凿去，不可名状的仪式曾在此进行。','光失去了意义。火把照亮了不该照亮的东西。','无数声音在石壁间回荡——它们在说你的名字。','建筑违背物理法则，楼梯通向天花板。','没有上，没有下，没有前，没有后。只有它。'];
+const EW=[{n:'铁剑',t:1,a:3,d:0},{n:'钢刃长剑',t:2,a:5,d:0},{n:'暗影之刃',t:3,a:8,d:0},{n:'骨制法杖',t:1,a:4,d:0},{n:'符文法杖',t:2,a:7,d:-1},{n:'异界之眼',t:3,a:10,d:-2},{n:'短弓',t:1,a:4,d:0},{n:'长弓',t:2,a:6,d:0},{n:'幽影弩',t:3,a:9,d:0},{n:'献祭匕首',t:1,a:3,d:0},{n:'深渊之刺',t:3,a:7,d:0}];
+const EA=[{n:'皮甲',t:1,a:0,d:2},{n:'锁子甲',t:2,a:0,d:4},{n:'暗铁板甲',t:3,a:0,d:7},{n:'法师长袍',t:1,a:1,d:1},{n:'星空法袍',t:2,a:2,d:2},{n:'虚空之衣',t:3,a:3,d:3},{n:'游侠皮衣',t:1,a:1,d:1},{n:'影鳞甲',t:3,a:2,d:4},{n:'教徒长袍',t:1,a:1,d:1},{n:'深渊法袍',t:3,a:3,d:3}];
+const EC=[{n:'铜戒指',t:1,a:1,d:0,s:0},{n:'银戒指',t:2,a:1,d:1,s:2},{n:'黑曜石戒指',t:3,a:2,d:1,s:3},{n:'兽牙吊坠',t:1,a:1,d:0,s:0},{n:'守护护符',t:2,a:0,d:2,s:2},{n:'深渊之眼',t:3,a:1,d:1,s:5},{n:'幸运硬币',t:1,a:1,d:0,s:0},{n:'月光石',t:2,a:1,d:1,s:1},{n:'扭曲符文',t:3,a:2,d:2,s:2}];
+const MS={s:[{n:'地精',hp:12,a:3,d:1,ex:5,g:3,de:'佝偻的绿色小东西。',sd:0,ty:'b'},{n:'洞穴巨鼠',hp:8,a:4,d:0,ex:4,g:2,de:'比狗还大的老鼠。',sd:0,ty:'a'},{n:'骷髅兵',hp:14,a:4,d:2,ex:7,g:4,de:'惨白的骨架，眼眶中跳动着鬼火。',sd:2,ty:'df'},{n:'哥布林萨满',hp:10,a:5,d:1,ex:8,g:6,de:'身披破布，手持扭曲木杖念念有词。',sd:1,ty:'e'}],m:[{n:'暗黑骑士',hp:25,a:7,d:4,ex:12,g:8,de:'黑色铠甲，头盔中透出暗红光芒。',sd:3,ty:'df'},{n:'幽灵',hp:18,a:8,d:1,ex:10,g:5,de:'半透明的扭曲人形，发出啜泣。',sd:5,ty:'e'},{n:'亡骸法师',hp:15,a:10,d:2,ex:14,g:10,de:'干尸指尖缠绕着紫黑能量。',sd:4,ty:'a'},{n:'食人魔',hp:35,a:6,d:3,ex:11,g:7,de:'三米高的巨汉，手持粗大骨棒。',sd:2,ty:'b'}],d:[{n:'深渊教徒',hp:22,a:9,d:3,ex:16,g:12,de:'暗红长袍，胸口刻着扭曲符号。',sd:7,ty:'e'},{n:'异形触手',hp:28,a:11,d:2,ex:18,g:10,de:'蠕动的触手，布满吸盘和眼睛。',sd:8,ty:'a'},{n:'精神吞噬者',hp:20,a:13,d:1,ex:20,g:14,de:'模糊的暗影，在"看"着你的脑子。',sd:10,ty:'e'},{n:'远古守卫',hp:40,a:10,d:6,ex:22,g:15,de:'石像鬼活了过来，符文不可解读。',sd:5,ty:'df'}]};
+const BS=[{n:'腐溃之王',hp:50,a:10,d:5,ex:40,g:30,de:'曾经的国王，王冠嵌入了腐烂的额头。',sd:8,f:4},{n:'无光之眼',hp:65,a:12,d:6,ex:50,g:40,de:'悬浮的巨眼，无数小眼同时盯着你。',sd:12,f:7},{n:'深渊低语者',hp:80,a:15,d:8,ex:70,g:60,de:'无数张嘴的组合体，都在说"下来"。',sd:15,f:10}];
+const IT=[{n:'生命药水',de:'恢复20HP',ty:'heal',v:20,ic:'❤️',r:'c'},{n:'理智熏香',de:'恢复15SAN',ty:'san',v:15,ic:'🕯️',r:'c'},{n:'铁皮护符',de:'永久+2DEF',ty:'bd',v:2,ic:'🛡️',r:'ra'},{n:'锋利磨石',de:'永久+2ATK',ty:'ba',v:2,ic:'⚔️',r:'ra'},{n:'古老卷轴',de:'完全恢复',ty:'fh',v:99,ic:'📜',r:'ra'},{n:'深渊护符',de:'理智下限提升到20',ty:'sb',v:20,ic:'🔮',r:'bo'}];
+const CE=[
+  {de:'一个受伤的冒险者靠在墙边，伸出颤抖的手。',c:[{l:'🤝 帮助他',fn:p=>{p.gold+=10;M('他感激地给了你10金币。','g');}},{l:'🔍 搜刮他',fn:p=>{p.gold+=6;if(Math.random()<.5){let i=GI();p.its.push(i);M('搜到了一些东西。','i');}else M('他身上没什么值钱的。','dm');}},{l:'🚶 无视离开',fn:p=>{M('你继续前行，身后传来微弱的叹息。','dm');}}]},
+  {de:'一座古老的祭坛上摆放着发光的物品。',c:[{l:'🙏 虔诚祈祷',fn:p=>{if(Math.random()<.5){let bh=R(8,16);p.hp=clamp(p.hp+bh,0,p.mhp);p.san=clamp(p.san+10,0,p.msan);M(`祭坛回应了你。HP+${bh} SAN+10`,'i');}else{let bs=R(5,12);p.san=clamp(p.san-bs,0,p.msan);M('祭坛拒绝了你。SAN -'+bs,'s');}}},{l:'👋 拿走祭品',fn:p=>{let i=GI('ra');p.its.push(i);M(`你拿走了${i.ic}${i.n}`,'i');let bs=R(3,8);p.san=clamp(p.san-bs,0,p.msan);M('内心感到不安……SAN -'+bs,'s');}},{l:'🚶 不碰它',fn:p=>{M('你明智地离开了。','dm');}}]},
+  {de:'前方的路被深渊断开了，对面隐约能看到宝物。',c:[{l:'🦘 跳过去',fn:p=>{if(Math.random()<.4){let d=R(8,16);p.hp=clamp(p.hp-d,0,p.mhp);M('你摔伤了！HP -'+d,'d');if(p.hp<=0)return;}else{let g=R(10,20);p.gold+=g;M('你跳了过去，发现了一些金币！+'+g,'g');}}},{l:'🔄 找路绕过去',fn:p=>{M('你花了些时间找到了一条安全的小路。','dm');}},{l:'🚶 原路返回',fn:p=>{M('你决定不冒这个险。','dm');}}]},
+  {de:'一具穿着华丽铠甲的骸骨靠墙坐着。',c:[{l:'⚔️ 拿起武器',fn:p=>{let eq=GE('weapon');p.its.push({ty:'eq',sl:'weapon',eq});M(`获得武器：【${eq.n}】ATK+${eq.a}`,'i');p.san=clamp(p.san-R(2,6),0,p.msan);M('骸骨转头"看"了你一眼。SAN下降','s');}},{l:'🛡️ 拿走铠甲',fn:p=>{let eq=GE('armor');p.its.push({ty:'eq',sl:'armor',eq});M(`获得防具：【${eq.n}】DEF+${eq.d}`,'i');}},{l:'🙏 安葬骸骨',fn:p=>{p.san=clamp(p.san+5,0,p.msan);M('内心感到一丝平静。SAN +5','i');}}]},
+  {de:'墙角的阴影中蹲着一个模糊的身影："买点东西吗？"',c:[{l:'💰 看看货物',fn:p=>{ME();}},{l:'🚶 没兴趣',fn:p=>{M('身影消失在阴影中。','dm');}}]},
+  {de:'前方传来微弱的哭声，墙角蜷缩着一个小小的身影。',c:[{l:'🤝 上前查看',fn:p=>{if(Math.random()<.5){M('那是迷路孩子的幻影，它对你微笑后消失了。','l');p.san=clamp(p.san+5,0,p.msan);}else{M('它尖叫着化作黑雾！SAN -8','s');p.san=clamp(p.san-8,0,p.msan);}}},{l:'🚶 绕道离开',fn:p=>{M('你选择不趟这浑水。','dm');}}]},
+];
+const MI=[{n:'生命药水',ic:'❤️',pr:12,fn:p=>{p.hp=clamp(p.hp+20,0,p.mhp);M('使用生命药水，恢复20HP。','i');}},{n:'理智熏香',ic:'🕯️',pr:10,fn:p=>{p.san=clamp(p.san+15,0,p.msan);M('使用理智熏香，恢复15SAN。','i');}},{n:'铁皮护符',ic:'🛡️',pr:28,fn:p=>{p.def+=2;M('铁皮护符，永久+2DEF。','h');}},{n:'锋利磨石',ic:'⚔️',pr:28,fn:p=>{p.atk+=2;M('锋利磨石，永久+2ATK。','h');}},{n:'古老卷轴',ic:'📜',pr:40,fn:p=>{p.hp=p.mhp;p.san=p.msan;M('古老卷轴，完全恢复。','h');}}];
+
+// ====== 状态 ======
+let G={mode:'',cid:'',floor:0,dep:0,pl:null,ic:false,cm:null,boss:null,go:false,vf:[],mu:false};
+let sc=null,sd=null;
+
+// ====== 工具 ======
+function R(a,b){if(b===void 0)return Math.floor(Math.random()*a);return Math.floor(Math.random()*(b-a+1))+a}
+function P(a){return a[R(a.length)]}
+function clamp(v,l,h){return Math.max(l,Math.min(h,v))}
+function GT(f){return f<=3?'s':f<=6?'m':'d'}
+
+// ====== 音效 ======
+let _AC=null,_BG=null,_BGg=null,_BGm=null,_BG3=null,_BGg3=null;
+function AN(){if(!_AC)_AC=new(window.AudioContext||window.webkitAudioContext)();}
+function AT(f,d,t,v){AN();let o=_AC.createOscillator(),g=_AC.createGain();o.type=t||'sine';o.frequency.value=f;g.gain.setValueAtTime(v||0.1,_AC.currentTime);g.gain.exponentialRampToValueAtTime(0.001,_AC.currentTime+d);o.connect(g);g.connect(_AC.destination);o.start();o.stop(_AC.currentTime+d);}
+function AZ(d,v){AN();let b=_AC.createBuffer(1,_AC.sampleRate*d,_AC.sampleRate),c=b.getChannelData(0);for(let i=0;i<c.length;i++)c[i]=Math.random()*2-1;let s=_AC.createBufferSource(),g=_AC.createGain();s.buffer=b;g.gain.setValueAtTime(v||0.1,_AC.currentTime);g.gain.exponentialRampToValueAtTime(0.001,_AC.currentTime+d);s.connect(g);g.connect(_AC.destination);s.start();}
+function SQ_clk(){AT(800,0.06,'sine',0.06);}
+function SQ_atk(){AT(200,0.1,'sawtooth',0.2);AZ(0.05,0.12);}
+function SQ_hit(){AT(120,0.15,'square',0.18);}
+function SQ_crit(){AT(500,0.08,'sine',0.2);setTimeout(()=>AT(800,0.12,'sine',0.15),80);}
+function SQ_roar(){AT(60,0.3,'sawtooth',0.15);AT(80,0.25,'square',0.12);}
+function SQ_br(){AT(40,0.5,'sawtooth',0.1);AT(55,0.4,'square',0.08);setTimeout(()=>AT(70,0.3,'sine',0.06),200);}
+function SQ_die(){AT(300,0.3,'sine',0.15);setTimeout(()=>AT(200,0.4,'sine',0.12),300);setTimeout(()=>AT(100,0.6,'sine',0.1),700);}
+function SQ_pk(){AT(600,0.08,'sine',0.15);setTimeout(()=>AT(800,0.12,'sine',0.12),80);}
+function SQ_lv(){AT(500,0.08,'sine',0.15);setTimeout(()=>AT(600,0.08,'sine',0.15),100);setTimeout(()=>AT(800,0.1,'sine',0.15),200);setTimeout(()=>AT(1000,0.15,'sine',0.12),300);}
+function SQ_hl(){AT(400,0.12,'sine',0.1);setTimeout(()=>AT(500,0.18,'sine',0.1),120);}
+function SQ_fl(){AT(300,0.08,'sine',0.15);setTimeout(()=>AT(500,0.08,'sine',0.15),80);setTimeout(()=>AT(700,0.08,'sine',0.15),160);}
+function SQ_win(){AT(500,0.12,'sine',0.15);setTimeout(()=>AT(600,0.12,'sine',0.15),120);setTimeout(()=>AT(800,0.15,'sine',0.15),240);setTimeout(()=>AT(1000,0.25,'sine',0.12),360);}
+function SQ_flr(f){if(f<=3)AT(100,0.4,'sine',0.15);else if(f<=6){AT(80,0.4,'sawtooth',0.12);AT(120,0.3,'sine',0.1);}else{AT(50,0.6,'sawtooth',0.15);AT(70,0.5,'square',0.1);AT(90,0.3,'sine',0.08);}}
+function SQ_bgm(){try{
+  AN();if(_BG)return;
+  _AC.resume&&_AC.resume();
+  // 主音量增益（从0.04提升到0.2）
+  _BGg=_AC.createGain();_BGg.gain.setValueAtTime(0.2,_AC.currentTime);_BGg.connect(_AC.destination);
+  // 低频铺垫 - 80Hz三角波（比45Hz更容易被喇叭播放）
+  _BG=_AC.createOscillator();_BG.type='triangle';_BG.frequency.value=80;_BG.connect(_BGg);
+  // 中低频 - 120Hz正弦波
+  let o2=_AC.createOscillator();o2.type='sine';o2.frequency.value=120;o2.connect(_BGg);
+  // 中频弦乐感 - 200Hz正弦波（增加可听度）
+  _BG3=_AC.createOscillator();_BG3.type='sine';_BG3.frequency.value=200;_BGg3=_AC.createGain();_BGg3.gain.setValueAtTime(0.08,_AC.currentTime);_BG3.connect(_BGg3);_BGg3.connect(_AC.destination);
+  // LFO低频震荡 - 让声音有呼吸感
+  _BGm=_AC.createOscillator();_BGm.type='sine';_BGm.frequency.value=0.2;
+  let mg=_AC.createGain();mg.gain.value=15;_BGm.connect(mg);mg.connect(_BG.frequency);mg.connect(o2.frequency);
+  _BGm.start();_BG.start();o2.start();_BG3.start();
+}catch(e){}}
+function SQ_bge(){try{if(_BG){_BG.stop();_BG.disconnect();}_BG=null;if(_BGm){_BGm.stop();_BGm.disconnect();}_BGm=null;if(_BG3){_BG3.stop();_BG3.disconnect();}_BG3=null;if(_BGg3){_BGg3.disconnect();}_BGg3=null;if(_BGg){_BGg.disconnect();}_BGg=null;}catch(e){}}
+// 提前初始化音频（用户首次点击开始画面时触发）
+function SQ_init(){try{AN();if(_AC.state==='suspended')_AC.resume();}catch(e){}}
+// 开始画面点击任意位置初始化音频
+document.addEventListener('DOMContentLoaded',function(){SS.addEventListener('click',SQ_init,{once:true});});
+
+// ====== 存档 ======
+function SK(c){return 'as_'+c}
+function SG(){if(!G.pl||G.go)return;try{localStorage.setItem(SK(G.cid),JSON.stringify({pl:G.pl,floor:G.floor,dep:G.dep,cid:G.cid,mode:G.mode,vf:G.vf,mu:G.mu}));}catch(e){}}
+function HS(c){return !!localStorage.getItem(SK(c))}
+function LG(c){
+  try{
+    let d=JSON.parse(localStorage.getItem(SK(c)));if(!d||!d.pl)return;
+    G.mode=d.mode;G.cid=d.cid;G.pl=d.pl;G.floor=d.floor;G.dep=d.dep;G.vf=d.vf||[];G.mu=d.mu||false;
+    G.ic=false;G.cm=null;G.go=false;G.boss=null;
+    document.getElementById('startScreen').style.display='none';document.getElementById('gameUI').style.display='flex';
+    RS();C();M('📂 存档已加载。','h');let fn=FN[G.floor]||'';M(`第${G.floor}层 · ${fn} · ${G.dep}米`,'n');RA();
+  }catch(e){localStorage.removeItem(SK(c));location.reload();}
+}
+function DelS(){localStorage.removeItem(SK(G.cid))}
+
+// ====== 玩家 ======
+function DP(cid){
+  let c=CS[cid];return{cid,cn:c.name,ci:c.icon,hp:c.hp,mhp:c.hp,san:c.san,msan:c.san,atk:c.atk,def:c.def,san:c.msan=c.san,ex:0,nex:15,lv:1,gold:0,its:[],eq:{weapon:null,armor:null,acc:null},sk:JSON.parse(JSON.stringify(c.sk)),fc:0,dc:cid==='ranger'?0.15:0.05,st:{k:0,b:0,gd:0,fd:1}};
+}
+
+// ====== 属性 ======
+function TA(p){let w=p.eq.weapon?p.eq.weapon.a:0,a=p.eq.armor?p.eq.armor.a:0,c=p.eq.acc?p.eq.acc.a:0;return p.atk+w+a+c}
+function TD(p){let w=p.eq.weapon?p.eq.weapon.d:0,a=p.eq.armor?p.eq.armor.d:0,c=p.eq.acc?p.eq.acc.d:0;return p.def+w+a+c}
+function TS(p){let c=p.eq.acc?p.eq.acc.s||0:0;return p.san+c}
+function MX(p){let c=p.eq.acc?p.eq.acc.s||0:0;return p.msan+c}
+
+// ====== 生成 ======
+function GE(slot){
+  let t=GT(G.floor),p=slot==='weapon'?EW:slot==='armor'?EA:EC;
+  let c=p.filter(e=>e.t<=t);if(!c.length)c=p.filter(e=>e.t===1);
+  let e=JSON.parse(JSON.stringify(P(c)));let m=0.8+R(5)/10;
+  e.a=Math.max(0,Math.floor(e.a*m));e.d=Math.max(0,Math.floor(e.d*m));
+  if(e.s!==void 0)e.s=Math.max(0,Math.floor(e.s*m));return e;
+}
+function GM(tier){
+  let p=MS[tier]||MS.s,m=JSON.parse(JSON.stringify(P(p))),s=1+(G.floor-1)*0.08;
+  m.hp=Math.floor(m.hp*s);m.mhp=m.hp;m.a=Math.floor(m.a*s);m.d=Math.floor(m.d*s);
+  m.ex=Math.floor(m.ex*s);m.g=Math.floor(m.g*s);return m;
+}
+function GI(r){
+  let p=IT.filter(i=>i.r===r||(r==='c'&&i.r==='c'));
+  if(!p.length)p=IT.filter(i=>i.r==='c');return JSON.parse(JSON.stringify(P(p)));
+}
+
+// ====== 渲染 ======
+const LE=document.getElementById('log'),SR=document.getElementById('statRow');
+const FE=document.getElementById('floorInfo'),BR=document.getElementById('btnRow');
+const SS=document.getElementById('startScreen'),GU=document.getElementById('gameUI');
+const SB=document.getElementById('startBtn'),CB=document.getElementById('continueBtn');
+const EI=document.getElementById('enemyInfo'),ERW=document.getElementById('enemyRow');
+
+function M(t,c){let d=document.createElement('div');d.className='m '+c;d.textContent=t;LE.appendChild(d);LE.scrollTop=LE.scrollHeight;}
+function C(){LE.innerHTML=''}
+function RS(){
+  let p=G.pl;if(!p)return;
+  let atk=TA(p),def=TD(p),san=TS(p),msan=MX(p);
+  let hpP=Math.round(p.hp/p.mhp*100),sanP=Math.round(san/msan*100);
+  let fn=FN[G.floor]||'',wpn=p.eq.weapon?p.eq.weapon.n:'—';
+  FE.innerHTML=`<div class="name">${fn}</div><div>第${G.floor}层 ${G.dep}米</div>`;
+  SR.innerHTML=`<span class="s lv"><b>${p.ci}</b>Lv.${p.lv}</span>
+    <span class="s atk"><b>ATK</b>${atk}</span><span class="s def"><b>DEF</b>${def}</span>
+    <span class="s gold"><b>💰</b>${p.gold}</span>
+    <div class="bw"><div class="bb"><div class="bp hp" style="width:${hpP}%"></div></div><span class="bn">${p.hp}/${p.mhp}</span></div>
+    <div class="bw"><div class="bb"><div class="bp san" style="width:${sanP}%"></div></div><span class="bn">${san}/${msan}</span></div>`;
+}
+function RB(btns){
+  BR.innerHTML='';
+  btns.forEach(b=>{
+    let el=document.createElement('button');
+    el.className='btn'+(b.cls?' '+b.cls:'');
+    el.textContent=b.l;
+    let fn=b.a;
+    el.onclick=function(){try{SQ_clk();}catch(e){}if(fn)fn();};
+    BR.appendChild(el);
+  });
+}
+
+// ====== 开始画面 ======
+function initStart(){
+  let cr=document.getElementById('classRow');
+  Object.entries(CS).forEach(([id,c])=>{
+    let d=document.createElement('div');d.className='cc';d.dataset.id=id;
+    d.innerHTML=`<div class="ci">${c.icon}</div><div class="cn">${c.name}</div><div class="cd">${c.desc}</div><div class="cs">HP${c.hp} ATK${c.atk} DEF${c.def} SAN${c.san}</div>`;
+    d.onclick=()=>{sc=id;document.querySelectorAll('.cc').forEach(x=>x.classList.toggle('sel',x.dataset.id===id));CB.style.display=HS(id)?'inline-block':'none';CB.onclick=()=>LG(id);CK();};
+    cr.appendChild(d);
+  });
+  [{id:'light',t:'🌙 轻度探索',de:'死亡保留部分进度'},{id:'classic',t:'💀 经典模式',de:'死亡即终结'}].forEach(d=>{
+    let el=document.createElement('div');el.className='dc';el.dataset.id=d.id;
+    el.innerHTML=`<div class="dt">${d.t}</div><div class="dd">${d.de}</div>`;
+    el.onclick=()=>{sd=d.id;document.querySelectorAll('.dc').forEach(x=>x.classList.toggle('sel',x.dataset.id===d.id));CK();};
+    document.getElementById('diffRow').appendChild(el);
+  });
+  SB.onclick=startGame;
+}
+function CK(){SB.style.display=(sc&&sd)?'inline-block':'none'}
+
+// ====== 游戏开始 ======
+function startGame(){
+  G.mode=sd;G.cid=sc;G.mu=false;
+  SS.style.display='none';GU.style.display='flex';
+  G.pl=DP(sc);G.floor=1;G.dep=0;G.vf=[];
+  // 初始化音频 + 播放确认音
+  try{AN();_AC.resume&&_AC.resume();AT(440,0.1,'sine',0.15);setTimeout(()=>SQ_bgm(),150);}catch(e){}
+  EF(1);
+  let bg=document.getElementById('bgmBtn');
+  bg.onclick=function(){try{if(_BG){SQ_bge();bg.style.color='#4a3a5a';}else{SQ_bgm();bg.style.color='#6a4a8a';}}catch(e){}};
+  document.getElementById('escBtn').onclick=function(){if(G.ic){M('战斗中无法离开！','d');return;}if(G.go){location.reload();return;}RB([{l:'↩️ 返回探索',a:RA,cls:'p'},{l:'🏠 返回标题',a:()=>location.reload(),cls:'e'}]);};
+}
+
+// ====== 楼层 ======
+function EF(f){
+  G.floor=f;G.dep=(f-1)*10+R(1,9)+1;G.ic=false;G.cm=null;G.pl.fc=0;G.mu=false;
+  G.pl.st.fd=Math.max(G.pl.st.fd,f);
+  SQ_flr(f);RS();C();
+  M('','sy');M(`━ ${FN[f]||'未知'} ━`,'big');M('','sy');
+  M(`第${f}层 · 深渊${G.dep}米`,'h');M(FL[f]||'','l');
+  let b=BS.find(x=>x.f===f);
+  if(b){G.boss=JSON.parse(JSON.stringify(b));M('','sy');M('空气中弥漫着令人窒息的压迫感……','d');M(`⚠️ ${b.n} 盘踞在这一层深处。`,'d');}
+  else G.boss=null;
+  G.vf.push(f);M('','sy');M('💡 点击下方按钮行动','f');SG();RA();
+}
+
+// ====== 房间行动 ======
+function RA(){
+  if(G.go)return;RS();EI.style.display='none';
+  let bt=[{l:'🔍 探索',a:ER,cls:'p'},{l:'⬇️ 下楼',a:DS}];
+  if(G.pl.hp<G.pl.mhp||G.pl.san<G.pl.msan)bt.push({l:'📿 休息',a:RT,cls:'h'});
+  bt.push({l:'🎒 背包',a:SI,cls:'g'},{l:'📊 状态',a:SST,cls:'g'},{l:'💾 保存退出',a:SE,cls:'e'});
+  RB(bt);
+}
+
+// ====== 探索 ======
+function ER(){
+  if(G.go||G.pl.fc>=4){M('已经探索完了，该继续往下走了。','dm');RA();return;}
+  G.pl.fc++;let roll=R(100),t=GT(G.floor);
+  if(G.boss&&G.pl.fc===1){SBF();return;}
+  if(roll<40)SC(GM(t));
+  else if(roll<55)TCE();
+  else if(roll<70)FT();
+  else if(roll<80&&!G.mu){G.mu=true;ME();}
+  else{let ft=P(['石壁上渗着水珠，四周一片寂静。','角落里有堆灰烬，还在微微冒烟。','一阵阴风吹过，你打了个寒颤。','除了一些蝙蝠，这里什么都没有。','墙上的苔藓发出微弱的磷光。','远处传来滴水声，在空旷中回荡。','你的脚步在石板上发出空洞的回响。','空气中的霉味夹杂着一丝血腥。','一面破损的镜子映出你模糊的倒影。','天花板滴落冰冷的水珠。','墙角散落着腐朽的骸骨碎片。','黑暗中似乎有什么东西在注视着你……','风从裂缝中灌入，发出呜咽般的声响。']);M(ft,'dm');}
+  SG();
+}
+
+// ====== 选择事件 ======
+function TCE(){
+  let ev=P(CE);SQ_pk();M('','sy');M('🔍 ── 发现 ──','sy');M(ev.de,'n');
+  let bt=ev.c.map(ch=>({l:ch.l,a:()=>{ch.fn(G.pl);if(G.pl.hp<=0){PD();return;}SG();RA();},cls:'g'}));
+  RB(bt);
+}
+
+// ====== 商人 ======
+function ME(){
+  M('','sy');M('💰 ── 地下商人 ──','sy');
+  M('一个裹着黑袍的身影蹲在角落："买点东西吧，旅行者。"','n');
+  M(`你当前有 ${G.pl.gold} 金币。`,'g');
+  let bt=[];
+  MI.forEach(item=>{
+    bt.push({l:`${item.ic} ${item.n} (${item.pr}💰)`,a:()=>{
+      if(G.pl.gold<item.pr){M('金币不够！','d');ME();return;}
+      G.pl.gold-=item.pr;item.fn(G.pl);SG();ME();
+    },cls:'g'});
+  });
+  bt.push({l:'🚶 离开',a:RA});
+  RB(bt);
+}
+
+// ====== 战斗 ======
+function SC(m){
+  G.ic=true;G.cm=m;EI.style.display='block';SQ_roar();
+  M('','sy');M('⚔️ ── 遭遇战 ── ⚔️','sy');
+  M(`『${m.n}』 出现了！`,'c');M(m.de,'dm');
+  let tyT={'a':'凶猛','df':'坚韧','e':'扭曲','b':'普通'};
+  M(`类型：${tyT[m.ty]||'未知'}  ·  ATK:${m.a}  DEF:${m.d}`,'dm');
+  if(m.ty==='a')M('它看起来非常凶猛！','d');
+  else if(m.ty==='df')M('它防御严密，不好对付。','f');
+  else if(m.ty==='e')M('你感受到一股扭曲的精神力量……','s');
+  if(m.sd>0){let sl=m.sd+R(1,4);G.pl.san=clamp(G.pl.san-sl,0,G.pl.msan);M(`理智受到冲击（SAN -${sl}）`,'s');RS();}
+  SCA();
+}
+function SBF(){
+  let b=G.boss;G.ic=true;G.cm=b;EI.style.display='block';SQ_br();
+  M('','sy');M('⚔️ ── BOSS 战 ── ⚔️','sy');
+  M(`『${b.n}』 觉醒了！`,'d');M(b.de,'l');
+  let sl=b.sd+R(1,6);G.pl.san=clamp(G.pl.san-sl,0,G.pl.msan);
+  M(`不可名状的恐怖！（SAN -${sl}）`,'s');RS();SCA();
+}
+function SCA(){
+  if(G.go)return;let m=G.cm;if(!m){RA();return;}
+  let p=G.pl;
+  let hpP=Math.round(m.hp/m.mhp*100);
+  let tyI={'a':'🔴','df':'🛡️','e':'👁️','b':'⚔️'};
+  let barCls=hpP<25?'bp hp lw':'bp hp';
+  ERW.innerHTML=`<span class="s" style="color:#d08060"><b>${tyI[m.ty]||'⚔'} ${m.n}</b></span>
+    <span class="s atk"><b>ATK</b>${m.a}</span>
+    <span class="s def"><b>DEF</b>${m.d}</span>
+    <div class="bw"><div class="bb"><div class="${barCls}" style="width:${hpP}%"></div></div><span class="bn">${m.hp}/${m.mhp}</span></div>`;
+  let bt=[{l:'⚔️ 攻击',a:PA,cls:'d'},{l:'🛡️ 防御',a:PDef}];
+  bt.push({l:`✦ ${p.sk.name}`,a:USK,cls:'sk'});
+  if(p.its.some(i=>i.ty==='heal'||i.ty==='fh'))bt.push({l:'❤️ 用药',a:UIC,cls:'h'});
+  bt.push({l:'🏃 逃跑',a:PF});
+  RB(bt);
+}
+function PA(){
+  if(!G.ic||!G.cm)return;let m=G.cm,p=G.pl,atk=TA(p);
+  let sp=p.san<30?Math.floor(atk*0.3):0;
+  let dmg=Math.max(1,atk-m.d+R(-2,3)-sp);
+  let crit=Math.random()<0.1+(p.cid==='ranger'?0.05:0);
+  if(crit)dmg=Math.floor(dmg*1.8);
+  if(p._gc){crit=true;dmg=Math.floor(dmg*1.5);p._gc=false;}
+  m.hp-=dmg;SQ_atk();
+  let hits=['劈砍','刺击','挥击','猛击','斩击','横斩','上挑','突刺','连斩','贯穿'];
+  let hitI=P(hits);
+  M(`${crit?'⚡暴击！':''}你对${m.n}发动${hitI}，造成${dmg}点伤害。`,'c');
+  if(crit){SQ_crit();M('⚡ 暴击！致命一击！','h');}
+  if(sp>0)M('（理智低下影响了发挥）','s');
+  RS();if(m.hp<=0)CW();else ET();
+}
+function PDef(){if(!G.ic||!G.cm)return;G.pl._df=true;M('你摆出防御姿态。','f');ET();}
+function USK(){
+  if(!G.ic||!G.cm)return;let p=G.pl,m=G.cm,sk=p.sk,atk=TA(p);
+  if(sk.cost>0&&TS(p)<sk.cost){M('理智不足，无法释放技能！','s');SCA();return;}
+  if(sk.type==='armor_break'){let d=Math.max(1,Math.floor(atk*sk.dm));m.hp-=d;M(`✦ 破甲斩！无视防御造成${d}点伤害！`,'sk');}
+  else if(sk.type==='magic_bolt'){p.san=clamp(p.san-sk.cost,0,p.msan);let d=Math.max(1,Math.floor(atk*sk.dm));m.hp-=d;M(`✦ 魔法弹！紫色能量爆发，造成${d}点伤害！`,'sk');}
+  else if(sk.type==='gc'){p._gc=true;M('✦ 精准射击！下一击必定暴击！','sk');PA();return;}
+  else if(sk.type==='mb'){p.san=clamp(p.san-sk.cost,0,p.msan);let d=Math.max(1,Math.floor(atk*sk.dm));m.hp-=d;let ms=m.sd?Math.floor(m.sd*0.5):0;if(ms>0){m.a=Math.max(1,m.a-ms);M('✦ 精神冲击！敌人攻击力下降！','sk');}M(`✦ 精神冲击！造成${d}点伤害！`,'sk');}
+  RS();if(m.hp<=0)CW();else ET();
+}
+function PF(){if(!G.ic)return;if(Math.random()<0.4){SQ_fl();M('你成功逃脱了！','f');G.ic=false;G.cm=null;RA();}else{M('逃跑失败！','d');ET();}}
+function ET(){
+  let m=G.cm,p=G.pl;if(!m||!p)return;
+  let df=p._df||false;p._df=false;
+  let dc=p.dc||0.05;
+  if(Math.random()<dc){M(`你灵巧地闪避了${m.n}的攻击！`,'f');SCA();return;}
+  let dmg=Math.max(0,m.a-TD(p)+R(-2,2));if(df)dmg=Math.floor(dmg*0.4);
+  let atks={'a':['扑咬','猛冲','撕扯','扑击','猎杀'],'df':['挥砍','猛撞','重击','碾压','横扫'],'e':['触手抽打','精神穿刺','虚空撕裂','意识侵蚀','暗影缠绕'],'b':['撕咬','冲撞','爪击','甩尾','践踏']};
+  let atkList=atks[m.ty]||['攻击','扑咬','挥砍','重击','撕扯'];
+  if(dmg>0){p.hp=clamp(p.hp-dmg,0,p.mhp);SQ_hit();M(`${m.n}对你${P(atkList)}，造成${dmg}点伤害。${df?'（防御减免）':''}`,'d');}
+  else M(`${m.n}的攻击被挡住了！`,'f');
+  if(p.san<20&&Math.random()<0.3){M('你的脑海中闪过恐怖的幻象……','s');p.san=clamp(p.san-3,0,p.msan);}
+  RS();if(p.hp<=0)PD();else SCA();
+}
+function CW(){
+  let m=G.cm,p=G.pl,isBoss=G.boss&&m.n===G.boss.n;
+  G.ic=false;G.cm=null;EI.style.display='none';
+  M('','sy');M(`✧ ${m.n} 被击败了！✧`,'h');
+  let ex=m.ex+R(1,4),g=m.g+R(1,6);p.ex+=ex;p.gold+=g;
+  M(`获得${ex}经验，${g}金币`,'g');CLU();p.st.k++;if(isBoss)p.st.b++;p.st.gd+=g;
+  let de=null;
+  if(Math.random()<0.35){
+    let slots=['weapon','armor','acc'],slot=P(slots),eq=GE(slot);
+    de={slot,eq};let sn={weapon:'⚔️武器',armor:'🛡️防具',acc:'💍饰品'}[slot];
+    M(`${sn}掉落：【${eq.n}】ATK+${eq.a} DEF+${eq.d}${eq.s?' SAN+'+eq.s:''}`,'i');
+  }
+  if(Math.random()<0.2){let item=GI();p.its.push(item);M(`获得物品：${item.ic}${item.n}`,'i');}
+  RS();SG();
+  if(isBoss){
+    SQ_win();M('','sy');M('══════════════════════════','sy');M('Boss 已被击败！通往下一层已打开。','h');M('══════════════════════════','sy');
+    let bi=GI('bo');if(bi){p.its.push(bi);M(`Boss掉落：${bi.ic}${bi.n}${bi.de}`,'i');}
+    G.boss=null;RB([{l:'⬇️ 下楼梯',a:DS,cls:'p'},{l:'🎒 背包',a:SI,cls:'g'},{l:'💾 保存退出',a:SE,cls:'e'}]);return;
+  }
+  if(de){
+    let eq=de.eq,slot=de.slot,cur=p.eq[slot];
+    M('','sy');M(cur?`当前：${cur.n}。换成【${eq.n}】吗？`:`要装备【${eq.n}】吗？`,'f');
+    RB([{l:'✅ 装备',a:()=>{DED(de);SG();RA();},cls:'p'},{l:'📦 放入背包',a:()=>{p.its.push({ty:'eq',sl:slot,eq});SG();RA();},cls:'g'}]);return;
+  }
+  RA();
+}
+function DED(dropped){let p=G.pl,slot=dropped.slot,eq=dropped.eq;if(p.eq[slot]){let old=JSON.parse(JSON.stringify(p.eq[slot]));p.its.push({ty:'eq',sl:slot,eq:old});}p.eq[slot]=eq;M(`装备了【${eq.n}】！`,'i');RS();}
+function PD(){
+  G.ic=false;G.cm=null;G.go=true;EI.style.display='none';DelS();SQ_bge();SQ_die();
+  let p=G.pl,st=p.st;
+  M('','sy');M('💀  你 死 了  💀','d');
+  M('','sy');M('── 冒险回顾 ──','sy');
+  M(`职业：${p.ci} ${p.cn}  Lv.${p.lv}`,'n');
+  M(`到达：第${G.floor}层 · ${G.dep}米`,'dm');
+  M(`击杀：${st.k}个敌人（含${st.b}个Boss）`,'c');
+  M(`累计获得金币：${st.gd}💰`,'g');
+  M(`最深到达：第${st.fd}层`,'f');
+  let deathT=P(['深渊吞噬了你……','黑暗中的低语终于得逞了……','你的名字将被遗忘在这片废墟中……','又一个灵魂迷失在地底……']);
+  M('','sy');M(`"${deathT}"`,'l');
+  if(G.mode==='light'){
+    M('','sy');M('🌙 轻度模式 · 你从深渊中醒来……','f');
+    let gold=Math.floor(p.gold*0.3),item=p.its.length>0?p.its[0]:null;
+    p.hp=Math.floor(p.mhp*0.5);p.san=Math.floor(p.msan*0.5);p.gold=gold;
+    p.its=item?[item]:[];if(item)M(`你紧握着物品，从死亡边缘爬了回来。`,'i');
+    M(`保留了${gold}金币。`,'g');G.floor=1;G.dep=0;G.go=false;SG();
+    M('你再次站在了深渊入口……','n');
+    RB([{l:'⬇️ 再次踏入深渊',a:()=>{G.pl.fc=0;EF(1);},cls:'p'},{l:'🏠 返回标题',a:()=>location.reload(),cls:'e'}]);
+  } else {
+    M('','sy');M('💀 经典模式 · 一切终结。','d');
+    RB([{l:'🔄 重新开始',a:()=>location.reload(),cls:'p'}]);
+  }
+  RS();
+}
+
+// ====== 宝藏 ======
+function FT(){
+  M('','sy');M('💰 ── 宝藏 ──','sy');let roll=R(100);SQ_pk();
+  if(roll<40){let g=R(6,18)+G.floor*2;G.pl.gold+=g;M(`一袋金币！+${g} 💰`,'g');}
+  else if(roll<70){let item=GI();G.pl.its.push(item);M(`宝箱！获得${item.ic}${item.n}`,'i');}
+  else{let item=GI('ra');G.pl.its.push(item);M(`✨ 华丽宝箱！获得${item.ic}${item.n}`,'h');}
+  RS();SG();RA();
+}
+
+// ====== 休息 ======
+function RT(){let p=G.pl,h=R(6,12)+Math.floor(p.mhp*0.05),s=R(3,7);p.hp=clamp(p.hp+h,0,p.mhp);p.san=clamp(p.san+s,0,p.msan);SQ_hl();M('你休息了片刻。','dm');M(`HP+${h} SAN+${s}`,'f');RS();SG();RA();}
+
+// ====== 下楼 ======
+function DS(){if(G.go)return;M('你沿着螺旋石阶继续深入……','dm');EF(G.floor+1);}
+
+// ====== 背包 ======
+function SI(){
+  if(G.go)return;let p=G.pl;
+  M('','sy');M('🎒 ── 背包与装备 ──','sy');
+  let sl={weapon:'⚔️ 武器',armor:'🛡️ 防具',acc:'💍 饰品'};
+  Object.entries(sl).forEach(([slot,label])=>{let e=p.eq[slot];if(e)M(`  ${label}：${e.n}（ATK+${e.a} DEF+${e.d}${e.s?' SAN+'+e.s:''}）`,'f');else M(`  ${label}：（空）`,'dm');});
+  M('','sy');M('物品栏：','sy');
+  let ei=p.its.filter(i=>i.ty==='eq'),ni=p.its.filter(i=>i.ty!=='eq');
+  if(ni.length===0&&ei.length===0)M('（空空如也）','dm');
+  else{ni.forEach((item,i)=>{M(`${i+1}. ${item.ic}【${item.n}】${item.de}`,'i');});ei.forEach((item,i)=>{let e=item.eq;M(`${ni.length+i+1}. 📦【${e.n}】${item.sl==='weapon'?'⚔️':item.sl==='armor'?'🛡️':'💍'} ATK+${e.a} DEF+${e.d}${e.s?' SAN+'+e.s:''}`,'i');});}
+  M(`💰 金币：${p.gold}`,'g');
+  let bt=[];
+  ei.forEach(item=>{let e=item.eq,ri=p.its.indexOf(item),cur=p.eq[item.sl];bt.push({l:`📦 装备【${e.n}】${cur?'(替换)':''}`,a:()=>{DE(ri);},cls:'g'});});
+  ni.forEach(item=>{if(['heal','san','fh'].includes(item.ty)){let ri=p.its.indexOf(item);bt.push({l:`${item.ic} 使用【${item.n}】`,a:()=>{UI(ri);},cls:'h'});}});
+  bt.push({l:'↩️ 返回',a:RA});RB(bt);
+}
+function DE(idx){let p=G.pl,item=p.its[idx];if(!item||item.ty!=='eq')return;let slot=item.sl,eq=item.eq;if(p.eq[slot]){let old=JSON.parse(JSON.stringify(p.eq[slot]));p.its.push({ty:'eq',sl:slot,eq:old});}p.eq[slot]=eq;p.its.splice(idx,1);M(`装备了【${eq.n}】！`,'i');RS();SG();SI();}
+function UI(idx){let p=G.pl,item=p.its[idx];if(!item)return;p.its.splice(idx,1);if(item.ty==='heal'){p.hp=clamp(p.hp+item.v,0,p.mhp);M(`使用${item.ic}${item.n}，恢复${item.v}HP。`,'i');}else if(item.ty==='san'){p.san=clamp(p.san+item.v,0,p.msan);M(`使用${item.ic}${item.n}，恢复${item.v}SAN。`,'i');}else if(item.ty==='fh'){p.hp=p.mhp;p.san=p.msan;M(`使用${item.ic}${item.n}，完全恢复！`,'h');}RS();SG();SI();}
+function UIC(){let p=G.pl,hi=p.its.filter(i=>i.ty==='heal'||i.ty==='fh');if(hi.length===0){M('没有可用的治疗物品！','dm');SCA();return;}let item=hi[0],idx=p.its.indexOf(item);p.its.splice(idx,1);if(item.ty==='heal'){p.hp=clamp(p.hp+item.v,0,p.mhp);M(`使用${item.n}，恢复${item.v}HP。`,'i');}else{p.hp=p.mhp;p.san=p.msan;M(`使用${item.n}，完全恢复！`,'h');}RS();SG();ET();}
+
+// ====== 状态 ======
+function SST(){
+  let p=G.pl,st=p.st;M('','sy');M('📊 ── 冒险者状态 ──','sy');
+  M(`${p.ci} ${p.cn} · Lv.${p.lv}`,'n');
+  M(`HP：${p.hp}/${p.mhp} ｜ ATK：${TA(p)}（基础${p.atk}）`,'n');
+  M(`SAN：${TS(p)}/${MX(p)} ｜ DEF：${TD(p)}（基础${p.def}）`,'n');
+  M(`经验：${p.ex}/${p.nex} ｜ 金币：${p.gold}`,'n');
+  M(`当前：第${G.floor}层 · ${FN[G.floor]||''} · ${G.dep}米`,'n');
+  M('','sy');M('📜 ── 冒险统计 ──','sy');
+  M(`击杀 ${st.k} 个敌人 · 击败 ${st.b} 个Boss`,'c');
+  M(`累计获得 ${st.gd} 金币 · 最深到达第${st.fd}层`,'g');
+  M(`技能：${p.sk.name} - ${p.sk.desc}`,'sk');
+  if(p.san<40)M('⚠️ '+P(['你的视线开始模糊……','你听到不存在的声音……','影子在蠕动……','你分不清现实与幻觉……']),'s');
+  RB([{l:'↩️ 返回',a:RA}]);
+}
+
+// ====== 升级 ======
+function CLU(){let p=G.pl;while(p.ex>=p.nex){p.ex-=p.nex;p.lv++;p.nex=Math.floor(p.nex*1.4)+5;p.mhp+=5;p.hp=clamp(p.hp+5,0,p.mhp);p.msan+=3;p.san=clamp(p.san+3,0,p.msan);p.atk+=1;p.def+=1;SQ_lv();M('','sy');M(`✨ Lv.${p.lv} ！`,'h');M('HP+5 SAN+3 ATK+1 DEF+1','f');RS();SG();}}
+
+// ====== 保存退出 ======
+function SE(){SG();SQ_bge();M('💾 游戏已保存。','h');RB([{l:'🏠 返回标题',a:()=>location.reload(),cls:'e'},{l:'↩️ 继续游戏',a:RA}]);}
+
+// ====== 启动 ======
+initStart();
+</script>
+</body>
+</html>
